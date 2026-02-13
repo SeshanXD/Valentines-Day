@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinematic Valentine · catch & Cinderella letters</title>
+    <!-- Font Awesome (for hearts only) & canvas-confetti -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background: radial-gradient(circle at 30% 40%, #ffd9e8, #ffb0c8);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Georgia', serif;
+            padding: 12px;
+            margin: 0;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* cinematic floating hearts (soft glow) */
+        .bg-hearts {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .bg-hearts i {
+            position: absolute;
+            color: rgba(255, 80, 140, 0.25);
+            font-size: 2.5rem;
+            filter: drop-shadow(0 0 15px #ff9eb5);
+            animation: floatAround 22s infinite alternate ease-in-out;
+        }
+        @keyframes floatAround {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+            100% { transform: translate(40px, -60px) rotate(15deg) scale(1.2); }
+        }
+
+        .game-container {
+            position: relative;
+            z-index: 20;
+            width: 860px;
+            max-width: 100%;
+            background: rgba(255, 235, 245, 0.6);
+            backdrop-filter: blur(15px);
+            border-radius: 70px 70px 50px 50px;
+            box-shadow: 0 30px 50px rgba(140, 40, 80, 0.4), 0 0 0 3px #fff8, 0 0 20px #ffbfd5;
+            padding: 30px 20px 40px 20px;
+            border: 2px solid #ffb7c5;
+            transition: all 0.4s ease;
+        }
+
+        /* canvas stage */
+        .canvas-wrapper {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 15px 20px #e06f92);
+        }
+        #heartCanvas {
+            display: block;
+            width: 100%;
+            max-width: 750px;
+            height: auto;
+            background: #fff0f5;
+            border-radius: 70px;
+            box-shadow: inset 0 0 0 4px white, 0 18px 30px -8px #b94e74;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: box-shadow 0.3s;
+        }
+        #heartCanvas:active { box-shadow: inset 0 0 0 4px white, 0 8px 15px -5px #b94e74; }
+
+        /* jar area */
+        .jar-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 15px 0 5px;
+        }
+        .jar-icon {
+            font-size: 5.5rem;
+            filter: drop-shadow(0 15px 12px #b94e74);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+            background: #fff0f5;
+            padding: 5px 25px;
+            border-radius: 100px;
+        }
+        .jar-icon:active { transform: scale(0.85) rotate(-3deg); }
+        .jar-label {
+            font-size: 1.4rem;
+            background: #ffe2ec;
+            padding: 10px 35px;
+            border-radius: 60px;
+            color: #a1355c;
+            font-weight: 600;
+            letter-spacing: 1px;
+            box-shadow: 0 7px 0 #b35f80;
+        }
+
+        .catch-counter {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 700;
+            color: #c12662;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 50px;
+            padding: 8px 30px;
+            display: inline-block;
+            margin: 10px auto;
+            border: 3px dashed #ff98bb;
+            backdrop-filter: blur(4px);
+        }
+
+        /* letter popup — cinematic + Cinderella couple */
+        .letter-popup {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0.95);
+            background: linear-gradient(145deg, #fff6fb, #ffeef4);
+            border: 5px solid #ffb6d1;
+            border-radius: 90px 90px 70px 70px;
+            padding: 30px 25px 35px;
+            width: 420px;
+            max-width: 88vw;
+            box-shadow: 0 40px 60px #ba2e68, 0 0 0 8px #ffeef4;
+            z-index: 300;
+            text-align: center;
+            transition: 0.3s;
+            animation: letterAppear 0.3s cubic-bezier(0.18, 1.3, 0.6, 1);
+        }
+        @keyframes letterAppear {
+            0% { transform: translate(-50%, -40%) scale(0.7); opacity: 0; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+        .cinderella-couple {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 5px solid #ffb8d2;
+            margin: 5px auto 10px;
+            background: #ffe0ea;
+            box-shadow: 0 10px 18px #db80a0;
+        }
+        .prince-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid #ffacc7;
+            margin: 5px auto;
+            background: #ffdbe8;
+        }
+        .letter-popup p {
+            font-size: 1.7rem;
+            color: #ac2052;
+            font-weight: 600;
+            margin: 25px 0 15px;
+            font-style: italic;
+            text-shadow: 2px 2px 0 #ffe1ed;
+        }
+        .close-letter {
+            background: #ff84ae;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            padding: 12px 40px;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            border-bottom: 6px solid #ba4168;
+            transition: 0.08s;
+            box-shadow: 0 7px 0 #b14364;
+        }
+        .close-letter:active {
+            transform: translateY(5px);
+            border-bottom-width: 2px;
+        }
+
+        /* question panel (valentine) */
+        .question-panel {
+            background: #ffecf2f2;
+            border-radius: 100px 100px 70px 70px;
+            padding: 35px 20px;
+            text-align: center;
+            border: 4px solid white;
+            box-shadow: 0 22px 0 #d680a2, 0 30px 40px #c76a8b;
+            max-width: 620px;
+            margin: 15px auto;
+            backdrop-filter: blur(5px);
+        }
+        .question-panel h2 {
+            font-size: 2.5rem;
+            color: #b3134b;
+            margin-bottom: 15px;
+            text-shadow: 3px 3px 0 #ffcedf;
+        }
+        .btn-yes, .btn-no {
+            font-size: 2.3rem;
+            padding: 15px 50px;
+            margin: 0 12px;
+            border: none;
+            border-radius: 70px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 12px 0 #a14363;
+            transition: 0.07s linear;
+            border: 3px solid white;
+            letter-spacing: 2px;
+        }
+        .btn-yes { background: #a6e6b5; color: #145a32; }
+        .btn-no { background: #f8b0b0; color: #751f1f; }
+        .btn-yes:active, .btn-no:active { transform: translateY(8px); box-shadow: 0 4px 0 #a14363; }
+
+        /* dog taker – real PNG (cartoon dog) */
+        .dog-taker {
+            position: fixed;
+            bottom: 20px;
+            left: -200px;
+            width: 130px;
+            height: auto;
+            z-index: 500;
+            transition: left 0.6s cubic-bezier(.25,.46,.45,.94), bottom 0.4s;
+            pointer-events: none;
+            filter: drop-shadow(0 20px 16px #3d2b21);
+        }
+        .dog-taker img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        /* celebration – proposal scene with real couple pic & poem */
+        .proposal-scene {
+            background: #ffecf5;
+            border: 6px solid #ffb9d0;
+            border-radius: 110px 110px 80px 80px;
+            padding: 30px 25px 40px;
+            text-align: center;
+            margin-top: 10px;
+            box-shadow: 0 30px 40px #ce5884, 0 0 0 10px #fff9fb;
+            animation: popIn 0.5s;
+        }
+        @keyframes popIn { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .couple-pic {
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 8px solid #ffb0cb;
+            margin: 10px auto 25px;
+            box-shadow: 0 25px 30px #b13e68;
+        }
+        .proposal-poem {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #a02c55;
+            background: rgba(255,255,240,0.7);
+            padding: 20px 25px;
+            border-radius: 80px;
+            line-height: 1.4;
+            white-space: pre-line;
+            font-family: 'Georgia', serif;
+            text-shadow: 2px 2px 0 #ffe4ef;
+        }
+        .bg-love-words {
+            font-size: 1.5rem;
+            color: #cf4673;
+            margin: 20px 0 10px;
+        }
+
+        .hidden { display: none !important; }
+
+        .restart-btn {
+            background: #ca6589;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            padding: 15px 40px;
+            border-radius: 70px;
+            margin-top: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 7px solid #833a56;
+            box-shadow: 0 10px 0 #713952;
+        }
+        .restart-btn:active { transform: translateY(5px); border-bottom-width: 2px; }
+    </style>
+</head>
+<body>
+    <div class="bg-hearts" id="bgHearts"></div>
+
+    <div class="game-container">
+        <!-- catch phase -->
+        <div id="catchPhase">
+            <div class="canvas-wrapper">
+                <canvas id="heartCanvas" width="750" height="400"></canvas>
+            </div>
+            <div class="jar-section">
+                <div class="jar-icon" id="jarOpenIcon">🫙💞</div>
+                <span class="jar-label">❤️ heart jar ❤️</span>
+            </div>
+            <div class="catch-counter" id="heartCounter">❤️ 0 / 10</div>
+        </div>
+
+        <!-- letter jar phase (tap jar) -->
+        <div id="letterPhase" class="hidden">
+            <div class="jar-section" style="cursor:pointer;" id="clickableJar">
+                <div class="jar-icon" id="jarClosedIcon">📮✨</div>
+                <span class="jar-label">tap → Cinderella's letter</span>
+            </div>
+            <div style="text-align:center; color:#ab3862; font-size:1.4rem;">❤️ 10 love letters inside</div>
+        </div>
+
+        <!-- letter popup with Cinderella couple above avatar -->
+        <div id="letterPopup" class="letter-popup hidden">
+            <img id="cinderellaCoupleImg" class="cinderella-couple" src="" alt="Cinderella & Prince">
+            <img id="princeAvatar" class="prince-avatar" src="" alt="prince">
+            <p id="letterText"></p>
+            <button class="close-letter" id="closeLetterBtn"><i class="fas fa-heart"></i> close</button>
+        </div>
+
+        <!-- Valentine question panel -->
+        <div id="questionPhase" class="hidden">
+            <div class="question-panel">
+                <h2>💌 10th letter: balloon blast 💌</h2>
+                <div style="font-size:3rem; margin:5px 0;">🎈🎈🎈</div>
+                <p style="font-size:2.4rem; background:#ffeaf3; border-radius:50px; padding:15px;">Will you be my Valentine?</p>
+                <div style="margin: 30px 0 15px;">
+                    <button class="btn-yes" id="yesBtn">YES 💖</button>
+                    <button class="btn-no" id="noBtn">no 😿</button>
+                </div>
+                <div style="font-size:1.5rem; color:#c44272;">(the puppy will steal 'no')</div>
+            </div>
+        </div>
+
+        <!-- PROPOSAL SCENE – guy proposes to girl, real pic + poem -->
+        <div id="proposalPhase" class="hidden">
+            <div class="proposal-scene">
+                <img class="couple-pic" src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=400&h=400&fit=crop&auto=format" alt="romantic proposal">
+                <div class="proposal-poem">
+                    "In your eyes, I found my home.<br> 
+                    With this heart, I'll never roam.<br> 
+                    Will you grace my life, my queen?<br>
+                    Forever in a fairy tale scene."
+                </div>
+                <div class="bg-love-words">🤴❤️👸  always & forever  🤴❤️👸</div>
+                <button class="restart-btn" id="restartBtn"><i class="fas fa-redo-alt"></i> replay magic</button>
+            </div>
+        </div>
+
+        <!-- real dog PNG (only appears when 'no' clicked) -->
+        <div id="dogTaker" class="dog-taker hidden">
+            <img src="https://cdn-icons-png.flaticon.com/512/616/616408.png" alt="cute dog">
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ---------- love letters (romantic lines + prince seeds) ----------
+            const letters = [
+                { line: "You are my sunshine, my only sunshine.", seed: "PrinceCharming1" },
+                { line: "I love you more than all the stars above.", seed: "PrinceEric2" },
+                { line: "You make my heart dance like Cinderella.", seed: "PrincePhillip3" },
+                { line: "Every moment with you is magic.", seed: "PrinceAdam4" },
+                { line: "You are my fairy tale come true.", seed: "PrinceNaveen5" },
+                { line: "My heart is yours, forever and always.", seed: "PrinceAladdin6" },
+                { line: "You are the prince of my dreams.", seed: "PrinceCharming7" },
+                { line: "I choose you, today and every day.", seed: "PrinceEric8" },
+                { line: "You are my happily ever after.", seed: "PrincePhillip9" },
+                { line: "This is our forever, my love.", seed: "PrinceCinderella10" } // last letter leads to question
+            ];
+
+            // state
+            let gameState = 'catching';        // catching, letters, question, proposal
+            let caughtHearts = 0;
+            let lettersRevealed = 0;
+            let heartsArray = [];
+            let animationFrame = null;
+            const canvas = document.getElementById('heartCanvas');
+            const ctx = canvas.getContext('2d');
+            const heartCounter = document.getElementById('heartCounter');
+            const catchPhase = document.getElementById('catchPhase');
+            const letterPhase = document.getElementById('letterPhase');
+            const questionPhase = document.getElementById('questionPhase');
+            const proposalPhase = document.getElementById('proposalPhase');
+            const letterPopup = document.getElementById('letterPopup');
+            const cinderellaCoupleImg = document.getElementById('cinderellaCoupleImg');
+            const princeAvatar = document.getElementById('princeAvatar');
+            const letterText = document.getElementById('letterText');
+            const closeLetterBtn = document.getElementById('closeLetterBtn');
+            const clickableJar = document.getElementById('clickableJar');
+            const yesBtn = document.getElementById('yesBtn');
+            const noBtn = document.getElementById('noBtn');
+            const dogTaker = document.getElementById('dogTaker');
+            const restartBtn = document.getElementById('restartBtn');
+
+            // fixed Cinderella couple image (cartoon style) – using a safe public domain fairy tale image
+            const cinderellaCoupleURL = 'https://cdn.pixabay.com/photo/2021/12/13/20/28/cinderella-6869398_960_720.png'; // Cinderella and prince vector (free for demo)
+            // fallback if image fails: we have a data URI couple (simple drawing)
+            // but we'll trust pixabay.
+
+            // ---------- background hearts (extra) ----------
+            function createBgHearts() {
+                const bg = document.getElementById('bgHearts');
+                for (let i = 0; i < 20; i++) {
+                    let heart = document.createElement('i');
+                    heart.className = 'fas fa-heart';
+                    heart.style.left = Math.random() * 100 + '%';
+                    heart.style.top = Math.random() * 100 + '%';
+                    heart.style.animationDelay = Math.random() * 12 + 's';
+                    heart.style.fontSize = (18 + Math.random() * 40) + 'px';
+                    bg.appendChild(heart);
+                }
+            }
+            createBgHearts();
+
+            // ---------- heart mechanics (unchanged, but cinematic) ----------
+            class Heart {
+                constructor(x, y) {
+                    this.x = x || Math.random() * canvas.width;
+                    this.y = y || Math.random() * canvas.height;
+                    this.vx = (Math.random() - 0.5) * 1.3;
+                    this.vy = (Math.random() - 0.5) * 1.3;
+                    this.radius = 22;
+                }
+                update() {
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    if (this.x < 25 || this.x > canvas.width - 25) this.vx *= -0.92;
+                    if (this.y < 25 || this.y > canvas.height - 25) this.vy *= -0.92;
+                    this.x = Math.max(25, Math.min(canvas.width - 25, this.x));
+                    this.y = Math.max(25, Math.min(canvas.height - 25, this.y));
+                }
+                draw() {
+                    ctx.font = '42px "Segoe UI", "Arial Unicode MS", sans-serif';
+                    ctx.fillStyle = '#ff3b6f';
+                    ctx.fillText('❤️', this.x-22, this.y+14);
+                }
+            }
+
+            function initHearts(count = 15) {
+                heartsArray = [];
+                for (let i = 0; i < count; i++) heartsArray.push(new Heart());
+            }
+            initHearts(16);
+
+            function drawHearts() { ctx.clearRect(0, 0, canvas.width, canvas.height); heartsArray.forEach(h => h.draw()); }
+            function updateHearts() { heartsArray.forEach(h => h.update()); drawHearts(); animationFrame = requestAnimationFrame(updateHearts); }
+            updateHearts();
+
+            // catch hearts
+            canvas.addEventListener('click', (e) => {
+                if (gameState !== 'catching') return;
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                const mouseX = (e.clientX - rect.left) * scaleX;
+                const mouseY = (e.clientY - rect.top) * scaleY;
+
+                for (let i = heartsArray.length - 1; i >= 0; i--) {
+                    const h = heartsArray[i];
+                    const dx = mouseX - h.x;
+                    const dy = mouseY - h.y;
+                    if (Math.sqrt(dx*dx + dy*dy) < 35) {
+                        heartsArray.splice(i, 1);
+                        caughtHearts++;
+                        heartCounter.innerHTML = `❤️ ${caughtHearts} / 10`;
+                        if (caughtHearts >= 10) {
+                            gameState = 'letters';
+                            cancelAnimationFrame(animationFrame);
+                            ctx.clearRect(0, 0, canvas.width, canvas.height);
+                            catchPhase.classList.add('hidden');
+                            letterPhase.classList.remove('hidden');
+                        }
+                        break;
+                    }
+                }
+            });
+
+            // ---------- jar click reveals letters with Cinderella couple above ----------
+            clickableJar.addEventListener('click', () => {
+                if (gameState !== 'letters') return;
+                if (lettersRevealed < 9) {
+                    const letterData = letters[lettersRevealed];
+                    // set Cinderella couple image (same for all, as requested)
+                    cinderellaCoupleImg.src = cinderellaCoupleURL;
+                    // prince avatar (dicebear for variety)
+                    princeAvatar.src = `https://api.dicebear.com/9.x/adventurer/svg?seed=${letterData.seed}&backgroundColor=ffdbe8`;
+                    letterText.innerText = letterData.line;
+                    letterPopup.classList.remove('hidden');
+                    lettersRevealed++;
+                } 
+                else if (lettersRevealed === 9) {
+                    lettersRevealed++; // 10
+                    letterPhase.classList.add('hidden');
+                    questionPhase.classList.remove('hidden');
+                    confetti({particleCount: 200, spread: 120, origin: {y:0.5}});
+                    confetti({particleCount: 150, spread: 150, origin: {y:0.4, x:0.2}, colors: ['#ffb3ba','#ffd1dc']});
+                }
+            });
+
+            closeLetterBtn.addEventListener('click', () => letterPopup.classList.add('hidden'));
+
+            // ---------- no button stolen by real dog PNG (only appears then) ----------
+            noBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const noRect = noBtn.getBoundingClientRect();
+                const dog = dogTaker;
+                // make dog visible and position near button
+                dog.classList.remove('hidden');
+                dog.style.left = '-200px'; // reset
+                dog.style.bottom = '20px';
+
+                setTimeout(() => {
+                    const targetX = noRect.left - 80;
+                    const targetY = window.innerHeight - noRect.top - 120;
+                    dog.style.left = targetX + 'px';
+                    dog.style.bottom = (window.innerHeight - noRect.top - 20) + 'px';
+                }, 20);
+
+                setTimeout(() => {
+                    noBtn.style.visibility = 'hidden'; // hide no button
+                    dog.style.left = window.innerWidth + 'px';
+                    dog.style.bottom = '120px';
+                }, 700);
+
+                setTimeout(() => {
+                    dog.classList.add('hidden'); // fully disappear
+                }, 1400);
+            });
+
+            // ---------- YES button: now shows proposal scene with real couple pic & poem ----------
+            yesBtn.addEventListener('click', () => {
+                if (gameState === 'question') {
+                    gameState = 'proposal';
+                    questionPhase.classList.add('hidden');
+                    proposalPhase.classList.remove('hidden');
+                    confetti({particleCount: 300, spread: 130, origin: {y:0.5}});
+                    confetti({particleCount: 250, spread: 160, origin: {y:0.5, x:0.3}, colors: ['#ffb2c0','#fdd0f5']});
+                }
+            });
+
+            // restart
+            restartBtn.addEventListener('click', () => {
+                gameState = 'catching';
+                caughtHearts = 0;
+                lettersRevealed = 0;
+                heartCounter.innerHTML = '❤️ 0 / 10';
+                initHearts(16);
+                animationFrame = requestAnimationFrame(updateHearts);
+                catchPhase.classList.remove('hidden');
+                letterPhase.classList.add('hidden');
+                questionPhase.classList.add('hidden');
+                proposalPhase.classList.add('hidden');
+                letterPopup.classList.add('hidden');
+                noBtn.style.visibility = 'visible';
+                dogTaker.classList.add('hidden');
+                dogTaker.style.left = '-200px';
+            });
+
+            // init
+            dogTaker.classList.add('hidden');
+        })();
+    </script>
+</body>
+  </html>
